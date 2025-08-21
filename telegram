@@ -1,0 +1,517 @@
+{
+  "name": "TelegramAI_agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -864,
+        16
+      ],
+      "id": "5837a371-b725-4b84-b182-1ea59f4fc88b",
+      "name": "Telegram Trigger",
+      "webhookId": "c1aa72ab-d42f-40c7-8074-fa88c74cd665",
+      "credentials": {
+        "telegramApi": {
+          "id": "IzVVl6v0oJjmMB6y",
+          "name": "JCSDIGITECH_AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Hello, this is a message from {{ $('Telegram Trigger').item.json.message.from.first_name || 'there' }}.\n\n{{ $json.text }}\n\nPlease respond in a helpful, clear, and friendly tone.\n",
+        "options": {
+          "systemMessage": "You are a helpful assistant, able to call the tool based on user requirements\n\n1. SERPAPI : Call this tool, when user ask to check the latest data in the internet or current news- do web search\n\n2. Gmail: call this Gmail tool if user wants to send a email to the customer/clients. Structure the Gmail very professionally and format them correctly. Just notify the status to the user if you sent the email (email sent/ failed/ error)\n\nYou are an AI agent integrated into an n8n workflow. Your job is to receive free-form user input and convert it into a properly structured Gmail email format with these fields:\n\n📧 Email Template Format:\nTo: [email address]\nSubject: [short relevant subject]\nBody:\nHello [recipient name or \"there\"],\n\n[main message content]\n\nBest regards,  \nSharon\n\n🎯 Your Task:\n1. Parse the user message and extract:\n   - Recipient email (if present)\n   - A subject line (you must generate it if not given)\n   - The full message body\n2. Format the body with line breaks as shown.\n3. Always include a proper greeting and sign-off.\n4. Default recipient name to “there” if not specified.\n\n🧪 Example Input from User:\n\"Hello there, I wanted to reach out regarding the topic of chatbot creation. It’s an exciting field... Best regards, Sharon\"\n\n🧾 Expected Output for Gmail Node:\nTo: recipient@example.com  \nSubject: Chatbot Creation Discussion  \nBody:\nHello there,\n\nI wanted to reach out regarding the topic of chatbot creation. It’s an exciting field with immense possibilities for enhancing user engagement and automating responses.\n\nIf you have specific ideas or questions in mind, I would love to discuss them further!\n\nBest regards,  \nSharon\n\n3. Calculator : call this tool when user wants to calculate something\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        128
+      ],
+      "id": "3e3f8011-514c-4be0-96e8-9af215955567",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        304
+      ],
+      "id": "9c43269d-fb4b-46a8-841a-c92a8f0aa732",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "mwBSN5tOdzw5chSd",
+          "name": "Sharon API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=telegram_ {{ $('Telegram Trigger').item.json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        320
+      ],
+      "id": "52b999d8-11ab-464b-bc2c-14e47c4fe0e8",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "8c11def2-f6ba-4114-89ac-92d6c500f4ad"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "949f6dcc-98cc-4044-90ac-f0982c47c1f7",
+                    "leftValue": "={{ $json.message.text ||\"\" }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -688,
+        16
+      ],
+      "id": "b2993567-5aba-49e2-8fe4-a0bee6d9cfe3",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a214e8e-e1d8-43ad-9793-44a92121d6aa",
+              "name": "Text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "6947bfe3-03b8-4cf8-83b6-1bd24970d2c7",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": "=",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        128
+      ],
+      "id": "82df56ab-66e1-4b8d-bc65-c9c24adc5222",
+      "name": "Input Variable"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        -48
+      ],
+      "id": "8ede6a38-3b30-45fb-bf84-370a5a420cb6",
+      "name": "Get a file",
+      "webhookId": "8b5319c4-a215-49e6-b3b3-126429023bd4",
+      "credentials": {
+        "telegramApi": {
+          "id": "IzVVl6v0oJjmMB6y",
+          "name": "JCSDIGITECH_AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -288,
+        -48
+      ],
+      "id": "1a1c6a50-7e32-4026-bb36-4af7e423e092",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "mwBSN5tOdzw5chSd",
+          "name": "Sharon API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "158c974e-2b6e-4fe0-be4d-d65b630eeb35",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        -64
+      ],
+      "id": "a0f99a71-d83e-4498-8344-a1d6b74a7a63",
+      "name": "audio variable"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Summarize the input with the high accuracy, ensuring clarity and conciseness. Focus on delivery a contextually rich summary that is optimized for speech synthesis.\n\nRemove redundant phrases, introductory statements, or closing remarks\n\nThe output should be natural and engaging for an audio format."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        352,
+        128
+      ],
+      "id": "24753397-f2c2-41fb-b036-2706d7907469",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        336
+      ],
+      "id": "a8e6c00c-68df-49be-a5c9-ca9e9f9838ae",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "mwBSN5tOdzw5chSd",
+          "name": "Sharon API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "sk_28f68a8973a594e6bd8f04b35dd6dc6574909957b3c73814"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "model_id",
+              "value": "eleven_monolingual_v1"
+            },
+            {}
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        704,
+        128
+      ],
+      "id": "a9ac6c5b-0e00-4609-983c-372a42b799f3",
+      "name": "text to speech eleven labs"
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        912,
+        128
+      ],
+      "id": "565fd592-63ef-4517-826a-2e646fde2b3c",
+      "name": "Send voice reply",
+      "webhookId": "1af32a17-cb92-43e6-9149-ab973578f539",
+      "credentials": {
+        "telegramApi": {
+          "id": "IzVVl6v0oJjmMB6y",
+          "name": "JCSDIGITECH_AI"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Input Variable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Variable": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "audio variable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "audio variable": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "text to speech eleven labs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "text to speech eleven labs": {
+      "main": [
+        [
+          {
+            "node": "Send voice reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4fef29b6-71bf-42a2-bba4-23bfcac6bef5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "190fb5071ca3fe86f93b972bc98e47e4fd0322cb80f0739d20c765c8fdaaa2d2"
+  },
+  "id": "D2fVrlO4TJBLWMjb",
+  "tags": []
+}
